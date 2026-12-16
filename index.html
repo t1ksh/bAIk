@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bAIk prototype</title>
+<meta name="claude:search" content="A clickable prototype of bAIk, a Bahasa-first AI assistant for Indonesian NGOs and community groups. Pick a task such as drafting a proposal, translating or summarising feedback, choose a light, standard or deep mode, and see a sample answer with its estimated energy and carbon footprint. Includes a running monthly footprint tally and a small inclusive-language glossary, switchable between Bahasa Indonesia and English.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f4fc,#121f1b);--panel:light-dark(#ffffff,#1b2c27);--ink:light-dark(#1d2b27,#eef3f0);--soft:light-dark(#57655f,#b5c4bd);--line:light-dark(#e6e0f3,#2f4740);--indigo:#2c5e4b;--saffron:#c6aaf2;--saffron-ink:light-dark(#6a3fb5,#cdb4f7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,select,textarea{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--indigo);color:#fff;padding:22px 0 26px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:44px;font-weight:800;letter-spacing:-1px}
+.logo b{color:var(--saffron)}
+.tag{color:#e3def8;margin-top:6px;max-width:60ch}
+.lang{display:flex;background:#ffffff1a;border-radius:999px;padding:4px}
+.lang button{background:none;border:0;color:#fff;padding:8px 16px;border-radius:999px;min-height:40px;cursor:pointer;font-weight:600}
+.lang button[aria-pressed=true]{background:var(--saffron);color:var(--indigo)}
+.note{margin-top:14px;font-size:13px;color:#d6d0f5}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="logo">b<b>AI</b>k</div>
+        <div class="tag" id="tagline">AI terbuka berbahasa Indonesia untuk masyarakat sipil, dengan jejak karbon yang terlihat di setiap jawaban.</div>
+      </div>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="l-id" aria-pressed="true">Bahasa</button>
+        <button id="l-en" aria-pressed="false">English</button>
+      </div>
+    </div>
+    <div class="note" id="proto-note">Prototipe v0.1: jawaban di bawah adalah contoh, belum terhubung ke model AI sungguhan. Angka jejak adalah perkiraan.</div>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 8px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{font-size:20px;margin-bottom:12px}
+.lbl{font-size:14px;font-weight:600;color:var(--soft);margin:16px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:none;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.chip[aria-pressed=true]{border-color:var(--indigo);background:var(--indigo);color:#fff}
+:root[data-theme=dark] .chip[aria-pressed=true]{border-color:var(--saffron);background:var(--saffron);color:var(--indigo)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{border-color:var(--saffron);background:var(--saffron);color:var(--indigo)}}
+textarea{width:100%;min-height:130px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px;resize:vertical}
+select{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px}
+.go{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--saffron);color:var(--indigo);font-weight:800;font-size:17px;cursor:pointer}
+.go:hover{filter:brightness(1.05)}
+.answer{white-space:pre-line;min-height:120px}
+.answer.empty{color:var(--soft)}
+.meter{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px}
+.meter h3{font-size:15px;color:var(--soft);font-weight:600;margin-bottom:10px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:480px){.nums{grid-template-columns:minmax(0,1fr)}}
+.num{background:var(--bg);border-radius:12px;padding:12px}
+.num strong{display:block;font-size:22px;font-weight:800}
+.num span{font-size:13px;color:var(--soft)}
+.scale{margin-top:14px}
+.track{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,#6fbf8f,#c6aaf2,#5b3a8c)}
+.band{position:absolute;top:-4px;height:20px;border:2.5px solid var(--ink);border-radius:999px;transition:left .3s,width .3s}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:6px}
+.why{font-size:14px;color:var(--soft);margin-top:12px}
+.thead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.thead h2{margin:0}
+.newc{background:none;border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.thread{display:flex;flex-direction:column;gap:12px;max-height:520px;overflow-y:auto;padding:2px}
+.msg{white-space:pre-line;border-radius:14px;padding:12px 14px;max-width:92%;margin:0}
+.me{align-self:flex-end;background:light-dark(#efe6fd,#3a2f5c)}
+.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.msg.empty{color:var(--soft);max-width:100%}
+.foot{white-space:normal;font-size:13px;color:var(--soft);margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.rrow{display:flex;gap:8px;align-items:stretch}
+.rrow textarea{min-height:56px}
+.send{flex:none;border:0;border-radius:12px;background:var(--saffron);color:var(--indigo);font-weight:800;padding:0 18px;min-height:44px;cursor:pointer}
+.send:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<main>
+  <div class="wrap app">
+    <section class="card" aria-labelledby="ask-h">
+      <h2 id="ask-h">Apa yang ingin dikerjakan?</h2>
+      <div class="lbl" id="task-l">Tugas</div>
+      <div class="chips" id="tasks" role="group" aria-labelledby="task-l"></div>
+      <div class="lbl"><label for="txt" id="txt-l">Teks Anda</label></div>
+      <textarea id="txt"></textarea>
+      <div class="lbl"><label for="mode" id="mode-l">Mode</label></div>
+      <select id="mode"></select>
+      <div class="lbl"><label for="host" id="host-l">Lokasi server</label></div>
+      <select id="host"></select>
+      <button class="go" id="go">Jalankan bAIk</button>
+    </section>
+
+    <section class="card" aria-labelledby="out-h">
+      <div class="thead"><h2 id="out-h">Percakapan</h2><button class="newc" id="newc">Percakapan baru</button></div>
+      <div class="thread" id="thread" aria-live="polite"></div>
+      <div class="replybox">
+        <div class="lbl"><label for="reply" id="reply-l">Balas atau minta perubahan</label></div>
+        <div class="rrow"><textarea id="reply" rows="2"></textarea><button class="send" id="send" disabled>Kirim</button></div>
+      </div>
+      <div class="meter">
+        <h3 id="meter-h">Jejak percakapan ini (perkiraan)</h3>
+        <div class="nums">
+          <div class="num"><strong id="wh">–</strong><span id="wh-l">energi</span></div>
+          <div class="num"><strong id="co2">–</strong><span id="co2-l">emisi karbon</span></div>
+          <div class="num"><strong id="led">–</strong><span id="led-l">setara lampu LED 10 W</span></div>
+        </div>
+        <div class="scale">
+          <div class="track"><div class="band" id="band" style="left:0;width:0;opacity:0"></div></div>
+          <div class="ticks"><span id="t-lo">ringan</span><span id="t-hi">berat</span></div>
+        </div>
+        <p class="why" id="why"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;padding-bottom:28px}
+@media(max-width:820px){.lower{grid-template-columns:minmax(0,1fr)}}
+.tally{background:var(--indigo);color:#fff;border-color:transparent}
+.tally h2{color:#fff}
+.big{font-size:44px;font-weight:800;color:var(--saffron);line-height:1}
+.trow{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}
+.trow div span{display:block;font-size:13px;color:#d6d0f5}
+.trow strong{font-size:22px}
+.reset{margin-top:16px;background:none;border:1.5px solid #ffffff55;color:#fff;border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+.use{font-weight:700}
+.avoid{color:var(--soft);text-decoration:line-through}
+.small{font-size:13px;color:var(--soft);margin-top:10px}
+</style>
+<div class="wrap lower">
+  <section class="card tally" aria-labelledby="tally-h">
+    <h2 id="tally-h">Jejak organisasi bulan ini</h2>
+    <div class="big" id="t-co2">0 g CO₂</div>
+    <div class="trow">
+      <div><span id="t-n-l">jawaban</span><strong id="t-n">0</strong></div>
+      <div><span id="t-wh-l">energi</span><strong id="t-wh">0 Wh</strong></div>
+    </div>
+    <p class="small" style="color:#d6d0f5" id="tally-note">Bisa diunduh untuk laporan donor dan ESG (rencana fitur).</p>
+    <button class="reset" id="reset">Atur ulang</button>
+  </section>
+
+  <section class="card" aria-labelledby="gl-h">
+    <h2 id="gl-h">Glosarium bahasa inklusif</h2>
+    <table class="stack">
+      <thead><tr><th id="g-c1">Gunakan</th><th id="g-c2">Hindari</th><th id="g-c3">Catatan</th></tr></thead>
+      <tbody id="gloss"></tbody>
+    </table>
+    <p class="small" id="gl-note">Contoh awal. Glosarium lengkap akan disusun bersama organisasi mitra.</p>
+  </section>
+</div>
+
+<style>
+footer{border-top:1px solid var(--line);padding:20px 0 32px;font-size:14px;color:var(--soft)}
+footer a{color:var(--saffron-ink)}
+footer p{margin:0 0 8px;max-width:90ch}
+</style>
+<footer>
+  <div class="wrap">
+    <p id="method">Cara menghitung: energi per jawaban memakai rentang dari penelitian terbitan; karbon = energi × intensitas emisi listrik di lokasi server. Indonesia: 682 g CO₂/kWh (Ember, 2023). Amerika Serikat: 331 g CO₂/kWh (ABB, 2025).</p>
+    <p>Sources: <a href="https://intuitionlabs.ai/pdfs/ai-inference-energy-joules-per-task.pdf">energy per AI task</a> · <a href="https://knowledge.energyinst.org/new-energy-world/article?id=139859">Energy Institute</a> · <a href="https://statista.com/statistics/1303574/indonesia-emissions-intensity-from-electricity-generation">Indonesia grid intensity</a> · <a href="https://pypi.org/project/ecologits/">EcoLogits</a></p>
+    <p id="licence">bAIk · prototipe sumber terbuka (MPL 2.0)</p>
+  </div>
+</footer>
+
+<script>
+{
+const T = {
+  id:{tagline:"AI terbuka berbahasa Indonesia untuk masyarakat sipil, dengan jejak karbon yang terlihat di setiap jawaban.",note:"Prototipe v0.1: jawaban di bawah adalah contoh, belum terhubung ke model AI sungguhan. Angka jejak adalah perkiraan.",ask:"Apa yang ingin dikerjakan?",task:"Tugas",txt:"Teks Anda",mode:"Mode",host:"Lokasi server",go:"Jalankan bAIk",out:"Jawaban",empty:'Pilih tugas, lalu tekan "Jalankan bAIk".',meter:"Jejak jawaban ini (perkiraan)",wh:"energi",co2:"emisi karbon",led:"setara lampu LED 10 W",lo:"ringan",hi:"berat",tally:"Jejak organisasi bulan ini",tn:"jawaban",twh:"energi",tnote:"Bisa diunduh untuk laporan donor dan ESG (rencana fitur).",reset:"Atur ulang",gl:"Glosarium bahasa inklusif",c1:"Gunakan",c2:"Hindari",c3:"Catatan",glnote:"Contoh awal. Glosarium lengkap akan disusun bersama organisasi mitra.",method:"Cara menghitung: energi per jawaban memakai rentang dari penelitian terbitan; karbon = energi × intensitas emisi listrik di lokasi server. Indonesia: 682 g CO₂/kWh (Ember, 2023). Amerika Serikat: 331 g CO₂/kWh (ABB, 2025).",lic:"bAIk · prototipe sumber terbuka (MPL 2.0)",min:"menit",why:(m,h)=>`Mode ${m} di server ${h}. Tugas sederhana tidak perlu mode berat: pilih "Ringan" untuk menghemat energi.`},
+  en:{tagline:"Open, Bahasa-first AI for Indonesian civil society, with the carbon cost visible on every answer.",note:"Prototype v0.1: the answers below are samples and not yet connected to a real AI model. Footprint figures are estimates.",ask:"What do you want to do?",task:"Task",txt:"Your text",mode:"Mode",host:"Server location",go:"Run bAIk",out:"Answer",empty:'Pick a task, then press "Run bAIk".',meter:"Footprint of this answer (estimate)",wh:"energy",co2:"carbon emissions",led:"of a 10 W LED bulb",lo:"light",hi:"heavy",tally:"Your organisation this month",tn:"answers",twh:"energy",tnote:"Downloadable for donor and ESG reporting (planned feature).",reset:"Reset",gl:"Inclusive language glossary",c1:"Use",c2:"Avoid",c3:"Note",glnote:"Early examples. The full glossary will be built with partner organisations.",method:"How it is calculated: energy per answer uses ranges from published research; carbon = energy × the emissions intensity of electricity where the server runs. Indonesia: 682 g CO₂/kWh (Ember, 2023). United States: 331 g CO₂/kWh (ABB, 2025).",lic:"bAIk · open-source prototype (MPL 2.0)",min:"min",why:(m,h)=>`${m} mode on a server in ${h}. Simple tasks don't need a heavy mode: choose "Light" to save energy.`}
+};
+const TASKS = [
+  {k:"proposal",id:"Tulis proposal",en:"Draft a proposal",
+   inId:"Kami kelompok perempuan nelayan di Amed, Bali. Kami ingin dana untuk pelatihan pengolahan garam bagi 25 anggota.",
+   inEn:"We are a women's fishing group in Amed, Bali. We want funding to train 25 members in salt processing.",
+   outId:"Ringkasan proposal\n\nKelompok perempuan nelayan Amed mengajukan dukungan untuk pelatihan pengolahan garam bagi 25 anggota. Program ini memperkuat penghasilan rumah tangga, menjaga pengetahuan tradisional, dan membuka akses pasar yang lebih adil.\n\nTujuan: (1) meningkatkan keterampilan produksi dan pengemasan, (2) menyusun standar mutu bersama, (3) menghubungkan anggota dengan pembeli.\n\nCatatan bAIk: sebutkan jumlah anggota penyandang disabilitas atau lansia bila ada, karena banyak donor menanyakan data inklusi.",
+   outEn:"Proposal summary\n\nThe Amed women's fishing group requests support to train 25 members in salt processing. The programme strengthens household income, safeguards traditional knowledge and opens fairer market access.\n\nObjectives: (1) build production and packaging skills, (2) agree shared quality standards, (3) connect members with buyers.\n\nbAIk note: state how many members are older people or persons with disabilities, if any. Many donors ask for inclusion data."},
+  {k:"translate",id:"Terjemahkan",en:"Translate",
+   inId:"Terjemahkan ke bahasa Inggris untuk donor: Program ini dirancang bersama masyarakat adat dengan prinsip PADIATAPA.",
+   inEn:"Translate into Bahasa Indonesia for the community: This programme was co-designed with Indigenous communities under FPIC principles.",
+   outId:"This programme was co-designed with Indigenous communities following the principle of Free, Prior and Informed Consent (FPIC).\n\nCatatan bAIk: \"PADIATAPA\" adalah padanan resmi FPIC dalam bahasa Indonesia. Untuk donor, tulis singkatan FPIC beserta kepanjangannya.",
+   outEn:"Program ini dirancang bersama masyarakat adat dengan prinsip Persetujuan atas Dasar Informasi di Awal Tanpa Paksaan (PADIATAPA).\n\nbAIk note: PADIATAPA is the standard Indonesian term for FPIC. For community audiences, spell it out in full the first time."},
+  {k:"summary",id:"Ringkas masukan",en:"Summarise feedback",
+   inId:"Tempel catatan rapat warga atau hasil survei di sini.",
+   inEn:"Paste notes from a community meeting or survey results here.",
+   outId:"Ringkasan masukan warga (contoh)\n\n• Tema utama: jadwal pelatihan bentrok dengan musim panen garam.\n• Usulan: sesi sore hari dan materi bergambar untuk peserta yang kurang lancar membaca.\n• Perlu tindak lanjut: dua peserta meminta akses kursi roda di lokasi pelatihan.\n\nCatatan bAIk: ringkasan ini tidak menyimpan nama warga.",
+   outEn:"Community feedback summary (sample)\n\n• Main theme: training dates clash with the salt harvest season.\n• Suggestions: afternoon sessions and picture-based materials for participants with lower literacy.\n• Follow-up needed: two participants asked for wheelchair access at the venue.\n\nbAIk note: this summary does not store anyone's name."},
+  {k:"research",id:"Riset",en:"Research",
+   inId:"Kami ingin memahami tantangan petani garam tradisional di Bali sebelum menulis program baru.",
+   inEn:"We want to understand the challenges facing traditional salt farmers in Bali before designing a new programme.",
+   outId:"Rencana riset singkat (contoh)\n\nPertanyaan utama: apa hambatan terbesar petani garam tradisional untuk mendapat penghasilan yang layak?\n\n1. Telaah dokumen: data dinas kelautan dan perikanan setempat, laporan koperasi, dan studi akademik tentang garam tradisional.\n2. Wawancara: 8 sampai 10 petani, termasuk perempuan dan petani lanjut usia.\n3. Diskusi kelompok terarah: satu sesi bersama koperasi.\n4. Analisis: kelompokkan temuan menjadi produksi, pasar, dan kebijakan.\n\nCatatan bAIk: bAIk menyusun kerangka dan pertanyaan, tetapi angka dan kutipan harus diperiksa langsung dari sumber aslinya.",
+   outEn:"Short research plan (sample)\n\nKey question: what most stops traditional salt farmers from earning a fair income?\n\n1. Desk review: local marine and fisheries office data, cooperative reports and academic studies on traditional salt.\n2. Interviews: 8 to 10 farmers, including women and older farmers.\n3. Focus group: one session with the cooperative.\n4. Analysis: group findings into production, markets and policy.\n\nbAIk note: bAIk drafts the framework and questions, but every figure and quote must be checked against its original source."},
+  {k:"ops",id:"Operasional",en:"Operations",
+   inId:"Buat daftar persiapan pelatihan dua hari untuk 25 peserta di desa.",
+   inEn:"Make a preparation checklist for a two-day village training for 25 participants.",
+   outId:"Daftar persiapan pelatihan (contoh)\n\nDua minggu sebelumnya\n☐ Konfirmasi tempat, termasuk akses kursi roda dan toilet\n☐ Kirim undangan dan formulir persetujuan foto\n☐ Pesan konsumsi untuk 25 peserta dan 3 fasilitator, 2 hari\n\nSatu minggu sebelumnya\n☐ Cetak materi bergambar dan daftar hadir\n☐ Siapkan anggaran transport peserta\n\nHari pelaksanaan\n☐ Catat kehadiran terpilah menurut gender dan disabilitas\n☐ Kumpulkan masukan di akhir hari kedua\n\nCatatan bAIk: data kehadiran terpilah memudahkan laporan ke donor.",
+   outEn:"Training preparation checklist (sample)\n\nTwo weeks before\n☐ Confirm the venue, including wheelchair and toilet access\n☐ Send invitations and photo consent forms\n☐ Order catering for 25 participants and 3 facilitators, 2 days\n\nOne week before\n☐ Print picture-based materials and attendance sheets\n☐ Prepare the participant transport budget\n\nOn the day\n☐ Record attendance by gender and disability\n☐ Collect feedback at the end of day two\n\nbAIk note: disaggregated attendance data makes donor reporting easier."},
+  {k:"mel",id:"Monitoring & evaluasi",en:"Monitoring & evaluation",
+   inId:"Buat kerangka indikator untuk program pelatihan pengolahan garam bagi 25 anggota kelompok perempuan.",
+   inEn:"Create an indicator framework for a salt processing training programme for 25 women's group members.",
+   outId:"Kerangka monitoring dan evaluasi (contoh)\n\nHasil yang diharapkan: anggota memproduksi dan menjual garam olahan dengan mutu yang konsisten.\n\nIndikator 1: % peserta yang lulus uji keterampilan produksi\n• Target: 80% | Sumber: lembar penilaian | Kapan: akhir pelatihan\n\nIndikator 2: perubahan rata-rata penghasilan bulanan dari garam\n• Target: ditetapkan setelah data awal | Sumber: survei singkat | Kapan: awal, bulan ke-6, bulan ke-12\n\nIndikator 3: jumlah pembeli tetap per kelompok\n• Target: 3 | Sumber: catatan penjualan koperasi | Kapan: per triwulan\n\nPilah semua data menurut usia dan disabilitas.\n\nCatatan bAIk: kumpulkan data awal (baseline) sebelum pelatihan dimulai, agar perubahan bisa dibuktikan.",
+   outEn:"Monitoring and evaluation framework (sample)\n\nExpected outcome: members produce and sell processed salt of consistent quality.\n\nIndicator 1: % of participants who pass the production skills assessment\n• Target: 80% | Source: assessment sheet | When: end of training\n\nIndicator 2: change in average monthly income from salt\n• Target: set after baseline | Source: short survey | When: start, month 6, month 12\n\nIndicator 3: number of regular buyers per group\n• Target: 3 | Source: cooperative sales records | When: quarterly\n\nDisaggregate all data by age and disability.\n\nbAIk note: collect baseline data before the training starts so that change can be shown."}
+];
+const MODES = [
+  {k:"light",id:"Ringan",en:"Light",lo:0.03,hi:0.1},
+  {k:"std",id:"Standar",en:"Standard",lo:0.16,hi:0.6},
+  {k:"deep",id:"Mendalam",en:"Deep",lo:1.0,hi:3.9}
+];
+const HOSTS = [
+  {k:"id",id:"Indonesia",en:"Indonesia",g:682},
+  {k:"us",id:"Amerika Serikat",en:"United States",g:331}
+];
+const GLOSS = [
+  {u:"penyandang disabilitas",a:"penyandang cacat",id:"Istilah resmi dalam UU No. 8 Tahun 2016.",en:"Official term in Law No. 8 of 2016."},
+  {u:"PADIATAPA",a:"sosialisasi saja",id:"Padanan FPIC: persetujuan, bukan sekadar pemberitahuan.",en:"Indonesian for FPIC: consent, not just notification."},
+  {u:"masyarakat adat",a:"suku terasing",id:"Hormati cara komunitas menyebut dirinya.",en:"Respect how communities name themselves."}
+];
+Object.assign(T.id, {out:"Percakapan", empty:'Pilih tugas, lalu tekan "Jalankan bAIk". Setelah itu, Anda bisa membalas untuk melanjutkan percakapan.', meter:"Jejak percakapan ini (perkiraan)", newc:"Percakapan baru", replyl:"Balas atau minta perubahan", send:"Kirim", turn:"Giliran",
+  follow:"(Contoh lanjutan) Baik, saya sesuaikan jawaban sebelumnya sesuai permintaan Anda, dengan tetap memakai konteks dari percakapan ini. Pada versi yang terhubung ke model AI, bagian ini berisi jawaban yang ditulis ulang.",
+  why:(n,m,h)=>`${n} giliran, mode ${m}, server di ${h}. Setiap pertanyaan lanjutan membaca ulang seluruh percakapan, jadi jejak tiap giliran naik sedikit (perkiraan ilustratif). Mulai percakapan baru untuk topik baru.`});
+Object.assign(T.en, {out:"Conversation", empty:'Pick a task, then press "Run bAIk". You can then reply to continue the conversation.', meter:"Footprint of this conversation (estimate)", newc:"New conversation", replyl:"Reply or ask for changes", send:"Send", turn:"Turn",
+  follow:"(Sample follow-up) Sure, I'll adjust the previous answer as you asked, keeping the context of this conversation. In the version connected to a real AI model, this would be the rewritten answer.",
+  why:(n,m,h)=>`${n} ${n === 1 ? "turn" : "turns"}, ${m} mode, server in ${h}. Each follow-up re-reads the whole conversation, so every turn costs a little more (illustrative estimate). Start a new conversation for a new topic.`});
+const MAXWH = 12;
+let lang = "id", task = TASKS[0], turns = [];
+let tally = {n:0, wh:0, g:0};
+try { const s = JSON.parse(localStorage.getItem("baik-tally") || "null"); if (s && typeof s.n === "number") tally = s; } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const fmt = (x, d) => x.toLocaleString(lang === "id" ? "id-ID" : "en-GB", {maximumFractionDigits:d, minimumFractionDigits:d});
+const rng = (lo, hi, d) => `${fmt(lo, d)}–${fmt(hi, d)}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function renderTasks(){
+  $("tasks").innerHTML = TASKS.map(t => `<button class="chip" data-k="${t.k}" aria-pressed="${t === task}">${esc(t[lang])}</button>`).join("");
+}
+function renderSelects(){
+  const m = $("mode").value || "std", h = $("host").value || "id";
+  $("mode").innerHTML = MODES.map(x => `<option value="${x.k}">${esc(x[lang])}</option>`).join("");
+  $("host").innerHTML = HOSTS.map(x => `<option value="${x.k}">${esc(x[lang])} (${x.g} g CO₂/kWh)</option>`).join("");
+  $("mode").value = m; $("host").value = h;
+}
+function renderGloss(){
+  $("gloss").innerHTML = GLOSS.map(g => `<tr><td class="use">${esc(g.u)}</td><td class="avoid">${esc(g.a)}</td><td>${esc(g[lang])}</td></tr>`).join("");
+}
+function renderTally(){
+  $("t-co2").textContent = `${fmt(tally.g, 2)} g CO₂`;
+  $("t-n").textContent = fmt(tally.n, 0);
+  $("t-wh").textContent = `${fmt(tally.wh, 2)} Wh`;
+}
+function renderOut(){
+  const t = T[lang], th = $("thread");
+  $("send").disabled = !turns.length;
+  if (!turns.length) {
+    th.innerHTML = `<p class="msg empty">${esc(t.empty)}</p>`;
+    ["wh","co2","led"].forEach(i => $(i).textContent = "–"); $("why").textContent = ""; $("band").style.opacity = 0;
+    return;
+  }
+  th.innerHTML = turns.map((r, i) => {
+    const body = r.follow ? t.follow : (lang === "id" ? r.tk.outId : r.tk.outEn);
+    return `<p class="msg me">${esc(r.user)}</p><div class="msg bot">${esc(body)}<div class="foot">${esc(t.turn)} ${i + 1} · ${rng(r.lo, r.hi, 2)} Wh · ${rng(r.lo * r.h.g / 1000, r.hi * r.h.g / 1000, 2)} g CO₂</div></div>`;
+  }).join("");
+  th.scrollTop = th.scrollHeight;
+  let lo = 0, hi = 0, glo = 0, ghi = 0;
+  for (const r of turns) { lo += r.lo; hi += r.hi; glo += r.lo * r.h.g / 1000; ghi += r.hi * r.h.g / 1000; }
+  $("wh").textContent = `${rng(lo, hi, 2)} Wh`;
+  $("co2").textContent = `${rng(glo, ghi, 2)} g`;
+  $("led").textContent = `${rng(lo * 6, hi * 6, 1)} ${t.min}`;
+  const b = $("band"), a = Math.sqrt(Math.min(lo, MAXWH) / MAXWH), z = Math.sqrt(Math.min(hi, MAXWH) / MAXWH);
+  b.style.opacity = 1; b.style.left = `${a * 100}%`; b.style.width = `${Math.max(3, (z - a) * 100)}%`;
+  const last = turns.at(-1);
+  $("why").textContent = t.why(turns.length, last.m[lang], last.h[lang]);
+}
+function setLang(l){
+  lang = l; const t = T[l];
+  document.documentElement.lang = l;
+  $("l-id").setAttribute("aria-pressed", l === "id"); $("l-en").setAttribute("aria-pressed", l === "en");
+  const map = {tagline:"tagline","proto-note":"note","ask-h":"ask","task-l":"task","txt-l":"txt","mode-l":"mode","host-l":"host",go:"go","out-h":"out",newc:"newc","reply-l":"replyl",send:"send","meter-h":"meter","wh-l":"wh","co2-l":"co2","led-l":"led","t-lo":"lo","t-hi":"hi","tally-h":"tally","t-n-l":"tn","t-wh-l":"twh","tally-note":"tnote",reset:"reset","gl-h":"gl","g-c1":"c1","g-c2":"c2","g-c3":"c3","gl-note":"glnote",method:"method",licence:"lic"};
+  for (const id in map) $(id).textContent = t[map[id]];
+  $("txt").value = l === "id" ? task.inId : task.inEn;
+  renderTasks(); renderSelects(); renderGloss(); renderTally(); renderOut();
+}
+function addTurn(user, follow){
+  const m = MODES.find(x => x.k === $("mode").value), h = HOSTS.find(x => x.k === $("host").value);
+  const f = 1 + 0.3 * turns.length;
+  const r = {user, follow, tk: follow ? turns.at(-1).tk : task, m, h, lo: m.lo * f, hi: m.hi * f};
+  turns.push(r);
+  const mid = (r.lo + r.hi) / 2;
+  tally.n += 1; tally.wh += mid; tally.g += mid * h.g / 1000;
+  try { localStorage.setItem("baik-tally", JSON.stringify(tally)); } catch (e) {}
+  renderOut(); renderTally();
+}
+
+$("l-id").addEventListener("click", () => setLang("id"));
+$("l-en").addEventListener("click", () => setLang("en"));
+$("tasks").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  task = TASKS.find(t => t.k === b.dataset.k);
+  $("txt").value = lang === "id" ? task.inId : task.inEn;
+  renderTasks();
+});
+$("go").addEventListener("click", () => addTurn($("txt").value.trim() || task[lang], false));
+const sendReply = () => {
+  const v = $("reply").value.trim();
+  if (!v || !turns.length) return;
+  $("reply").value = "";
+  addTurn(v, true);
+};
+$("send").addEventListener("click", sendReply);
+$("reply").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendReply(); } });
+$("newc").addEventListener("click", () => { turns = []; renderOut(); });
+$("reset").addEventListener("click", () => {
+  tally = {n:0, wh:0, g:0};
+  try { localStorage.removeItem("baik-tally"); } catch (e) {}
+  renderTally();
+});
+
+$("mode").value = "std";
+setLang("id");
+}
+</script>
+</body>
+</html>
